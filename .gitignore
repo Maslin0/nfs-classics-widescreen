@@ -1,0 +1,14 @@
+*.obj
+*.exp
+*.lib
+*.pdb
+*.ilk
+*.dll
+*.DLL
+*.asi
+*.log
+*.bmp
+*.png
+__pycache__/
+tools/gametest/cmd.txt
+tools/gametest/res.txt

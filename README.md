@@ -1,0 +1,72 @@
+# NFS classics: true 16:9 + gamepad
+
+Fixes and setups for **The Need for Speed SE, NFS II SE, NFS III: Hot Pursuit, NFS: High Stakes and
+NFS: Porsche Unleashed** (PC, Windows 10/11):
+
+* real widescreen: wider 3D view (Hor+), no stretching, HUD at the screen edges, menus in their original 4:3
+  shape with black bars;
+* resolution follows the monitor;
+* XInput gamepad (Xbox; DualShock/DualSense through DS4Windows, Steam Input, …): left stick steers,
+  RT/LT gas/brake, RB/LB gears;
+* game-breaking bugs on modern Windows fixed (see each part below).
+
+The repository holds **my own code and configuration only**. Game files are not included (you need the
+original discs), and the third-party patches are linked, not copied.
+
+Русская версия — ниже.
+
+## What is in here
+
+| Part | My code | Third-party parts used |
+|---|---|---|
+| NFS1 SE | `nfs1se/src/nfs1fix.c` → `IFORCE.DLL` (the game's force-feedback DLL, replaced): Windows 10 start-up fixes, no-CD, copy-protection fix (stuck in 1st gear), Hor+ widescreen with the HUD and cockpit split to the edges, XInput gamepad, sound (`nfs.cfg`) and the music-streaming crash, clean exit. `dplay.c` → `DPLAY.dll` stub. | [dgVoodoo2](http://dege.freeweb.hu/dgVoodoo2/dgVoodoo2.html) (`DDraw.dll`, tested with file version 4.7.1.3000) |
+| NFS2 SE | `nfs2se/src/hudfix.c` → `Drivers\hudfix\hudfix.dll`: Thrash renderer proxy that un-stretches the 2D (HUD to the edges, continuous top bar, 4:3 menus, centred pause menu with full-width stripes) | [Verok's NFS2SE patch 1.05](https://verokster.blogspot.com/2019/11/need-for-speed-ii-second-edition-patch.html) ([mirror](https://community.pcgamingwiki.com/files/file/2448-need-for-speed-ii-second-edition-patch-by-verok-verokster-105/)), [SilentPatch NFS90s](https://github.com/CookiePLMonster/SilentPatchNFS90s), [Xidi 5](https://github.com/samuelgr/Xidi) |
+| NFS3 | configuration only | [NFS3 Modern Patch 1.6.1 (VEG)](https://veg.by/en/projects/nfs3/), [nGlide](https://www.zeus-software.com/downloads/nglide/) (bundled with it), SilentPatch NFS90s, Xidi 5 |
+| NFS4 | configuration only | [NFS4 Modern Patch 0.1.0 (VEG)](https://veg.by/en/projects/nfs4/), [NFS4 Vulkan Thrash driver (UltraJericho, ModDB)](https://www.moddb.com/games/need-for-speed-high-stakes/downloads/nfs4-vulkan), SilentPatch NFS90s, Xidi 5 |
+| NFS5 | `nfs5/src/cdsfix.c` → `cdsfix.asi`: 16-bit "Bad display mode" fix, display-mode list that always contains the desktop mode, profile resolution fix, force-feedback crash fix (game bug at race start with a bound joystick). `nfs5/src/wsfix.c` → `Drivers\wsfix\wsfix.dll`: Thrash proxy that pillarboxes the 640x480 menus. `setpad.py`: resets a profile's pad bindings. | Verok's NFS5 patch 1.06 ([gamepressure](https://www.gamepressure.com/download/need-for-speed-porsche-unleashed-veroks-patch-v106-mod/za14cb0)), SilentPatch NFS90s, Xidi 5 |
+
+Each part's `game/` folder holds my configuration files (and, after building, my DLLs) laid out like the
+game folder; `game/README_*.txt` describes the setup in detail (in Russian).
+
+## Building
+
+Visual Studio 2017+ or Build Tools with "Desktop development with C++" (x86 tools). Run `build_all.bat`; the
+DLLs land in `<part>\game\`.
+
+## Installing
+
+1. Copy the game data from the original disc (folders listed in the part's README).
+2. Install the third-party patches for that part (table above).
+3. Copy the contents of `<part>\game\` over the game folder.
+
+`tools/pack/build.py` is what I use to make ready-to-run patch archives from a working install
+(files that differ from the disc + an `install.bat`); those archives contain third-party files and are not
+published here.
+
+## Tools
+
+* `tools/testaids/` — test helpers: GL frame capture (`glshot`), fake XInput pad (`fakepad`), DirectInput /
+  WinMM read logger with crash dump (`dispy`), hardware watchpoints (`watch`).
+* `tools/gametest/` — scripts that drive a game through its own window messages and capture frames.
+
+---
+
+## По-русски
+
+Патчи и настройки для NFS1 SE, NFS2 SE, NFS3, NFS4 и NFS5 под Windows 10/11:
+
+* настоящий широкий экран: 3D шире (Hor+), без растяжения, HUD у краёв, меню в 4:3 с чёрными полями;
+* разрешение — по монитору;
+* геймпад XInput: левый стик — руль, RT/LT — газ/тормоз, RB/LB — передачи;
+* исправлены вылеты и поломки на современных системах (подробно — в `<часть>/game/README_*.txt`).
+
+В репозитории только мой код и мои настройки. Файлы игр не прилагаются (нужен оригинальный диск),
+сторонние патчи — по ссылкам в таблице выше.
+
+Сборка: Visual Studio / Build Tools с C++, запустить `build_all.bat`. Установка: данные игры с диска →
+сторонние патчи для этой части → содержимое `<часть>\game\` поверх папки игры.
+
+## License
+
+My code and configuration: MIT (see `LICENSE`). Third-party patches keep their own licenses; the games
+belong to Electronic Arts.

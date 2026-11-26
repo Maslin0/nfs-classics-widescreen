@@ -1,0 +1,24 @@
+LIBRARY IFORCE
+EXPORTS
+  _InitStick=IF_InitStick @1
+  _GetStickStatus=IF_Nop @2
+  _Echo=IF_Echo @3
+  _IForceAuthenticate=IF_Nop @4
+  _GetStickError=IF_Nop @5
+  _EnableForces=IF_Nop @6
+  _DisableForces=IF_Nop @7
+  _ClearForces=IF_Nop @8
+  _CloseStick=IF_Nop @9
+  _SetJoystickPort=IF_SetJoystickPort @10
+  _Jolt=IF_Nop @11
+  _ButtonReflexJolt=IF_Nop @12
+  _ButtonReflexClear=IF_Nop @13
+  _XVibration=IF_Nop @14
+  _XVibrationClear=IF_Nop @15
+  _YVibration=IF_Nop @16
+  _YVibrationClear=IF_Nop @17
+  _Buffeting=IF_Nop @18
+  _BuffetingClear=IF_Nop @19
+  _VectorForce=IF_Nop @20
+  _VectorForceClear=IF_Nop @21
+  _XYVectorForce=IF_Nop @22
