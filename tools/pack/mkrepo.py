@@ -20,7 +20,7 @@ def bat_fix(depth):
     rel = '\\'.join(['..'] * depth)
     line = 'call "%~dp0' + rel + '\\tools\\vcvars32.bat" || exit /b 1'
     # built files go to ..\game (the folder that is copied over the game install)
-    return lambda s: VC.sub(lambda m: line, s).replace('/OUT:..\\', '/OUT:..\\game\\').replace('/OUT:cdsfix.asi', '/OUT:..\\game\\cdsfix.asi')
+    return lambda s: VC.sub(lambda m: line, s).replace('/OUT:..\\', '/OUT:..\\game\\').replace('/OUT:cdsfix.asi', '/OUT:..\\game\\cdsfix.asi').replace('/OUT:padnav.asi', '/OUT:..\\game\\padnav.asi')
 
 # ---- NFS1SE: own patch DLL (IFORCE.DLL) + DPLAY stub ----
 P = os.path.join(G, 'NFS1SE', '_patch')
@@ -44,8 +44,8 @@ for f in ('nfs4.ini', 'Xidi.ini', 'README_16x9_gamepad.txt', r'drivers\vulkan\vu
 
 # ---- NFS5: cdsfix.asi, wsfix renderer proxy, setpad.py ----
 P = os.path.join(G, 'NFS5', '_patch')
-for f in ('cdsfix.c', 'wsfix.c', 'wsfix.def', 'wsfix_names.h', 'wsfix_stubs.h', 'setpad.py'): put(os.path.join(P, f), 'nfs5/src/' + f)
-for f in ('build_cdsfix.bat', 'build_wsfix.bat'): put(os.path.join(P, f), 'nfs5/src/' + f, bat_fix(2))
+for f in ('cdsfix.c', 'wsfix.c', 'wsfix.def', 'wsfix_names.h', 'wsfix_stubs.h', 'setpad.py', 'padnav.c'): put(os.path.join(P, f), 'nfs5/src/' + f)
+for f in ('build_cdsfix.bat', 'build_wsfix.bat', 'build_padnav.bat'): put(os.path.join(P, f), 'nfs5/src/' + f, bat_fix(2))
 for f in ('nfs5.ini', 'Xidi.ini', 'README_16x9_gamepad.txt', r'Drivers\wsfix\thrash.ini', r'Drivers\opengl3\thrash.ini'):
     put(os.path.join(G, 'NFS5', f), 'nfs5/game/' + f.replace('\\', '/'))
 
@@ -55,7 +55,7 @@ for f in ('glshot.c', 'fakepad.c', 'dispy.c', 'watch.c'):
 for f in ('build_glshot.bat', 'build_fakepad.bat', 'build_dispy.bat', 'build_watch.bat'):
     put(os.path.join(P, f), 'tools/testaids/' + f, bat_fix(2))
 for f in ('build.py', 'diff.py', 'itest.py', 'mkrepo.py'): put(os.path.join(G, '_work', 'pack', f), 'tools/pack/' + f)
-for f in ('gsrv.py', 'gc.sh', 'ui.py', 'waitidle.py', 'gpost.py', 'n1post.py', 'n1fg.py'): put(os.path.join(G, '_work', 'tools', f), 'tools/gametest/' + f)
+for f in ('gsrv.py', 'gc.sh', 'ui.py', 'waitidle.py', 'gpost.py', 'n1post.py', 'n1fg.py', 'n5pad2.py', 'memscan.py'): put(os.path.join(G, '_work', 'tools', f), 'tools/gametest/' + f)
 # repo-level files (README.md, LICENSE, .gitignore, build_all.bat, tools/vcvars32.bat)
 RF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'repo_files')
 for dp, dn, fn in os.walk(RF):

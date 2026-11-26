@@ -20,6 +20,10 @@ def post(s, down=True):
 for s in sys.argv[5:]:
     if p.poll() is not None: print('DIED', hex(p.poll() & 0xffffffff), 'before', s); break
     if s.startswith('w'): time.sleep(float(s[1:])); continue
+    if s.startswith('s:') and req == '-':
+        if u.GetForegroundWindow() == h: ui.shot(os.path.join(D, s[2:] + '.png'), ui.find_wins(p.pid)[0][3])
+        else: print('not foreground', s)
+        continue
     if s.startswith('s:'):
         open(os.path.join(G, req), 'w').close(); t0 = time.time()
         while os.path.exists(os.path.join(G, req)) and time.time() - t0 < 5: time.sleep(0.1)
