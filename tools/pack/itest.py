@@ -16,8 +16,10 @@ def skipped(rel): return any(fnmatch.fnmatch(rel, s) or fnmatch.fnmatch(os.path.
 for p in sys.argv[1:] or ['NFS1SE', 'NFS2SE', 'NFS3', 'NFS4', 'NFS5']:
     z = os.path.join(T, 'z_' + p); zipfile.ZipFile(os.path.join(P, p + '_16x9_gamepad.zip')).extractall(z)
     dst = os.path.join(T, p)
-    r = subprocess.run(['cmd', '/c', os.path.join(z, 'install.bat'), os.path.join(r'D:\Games\NFS\_work\disc', p), dst],
-                       input='\r\n\r\n\r\n', capture_output=True, text=True, cwd=z)
+    img = os.environ.get('ITEST_IMAGE_' + p)     # test from the disc image instead of the unpacked disc
+    args = ['-Image', img] if img else ['-Source', os.path.join(r'D:\Games\NFS\_work\disc', p)]
+    r = subprocess.run(['powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', os.path.join(z, 'install.ps1')] + args +
+                       ['-Target', dst, '-NoPause', '-NoShortcut'], capture_output=True, text=True, cwd=z)
     A, B = tree(dst), tree(os.path.join(r'D:\Games\NFS', p))
     missing = [k for k in B if not k.startswith('_patch') and not skipped(k) and k not in A]
     differ = [k for k in B if not k.startswith('_patch') and not skipped(k) and k in A and md5(A[k]) != md5(B[k])]

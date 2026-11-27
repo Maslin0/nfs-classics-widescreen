@@ -59,7 +59,7 @@ for f in ('glshot.c', 'fakepad.c', 'dispy.c', 'watch.c'):
     put(os.path.join(P, f), 'tools/testaids/' + f, lambda s: s.replace('D:/Games/NFS/NFS5/watch.log', 'watch.log'))
 for f in ('build_glshot.bat', 'build_fakepad.bat', 'build_dispy.bat', 'build_watch.bat'):
     put(os.path.join(P, f), 'tools/testaids/' + f, bat_fix(2))
-for f in ('build.py', 'diff.py', 'itest.py', 'mkrepo.py'): put(os.path.join(G, '_work', 'pack', f), 'tools/pack/' + f)
+for f in ('build.py', 'diff.py', 'itest.py', 'mkrepo.py', 'install_template.ps1', 'README_all.txt'): put(os.path.join(G, '_work', 'pack', f), 'tools/pack/' + f)
 for f in ('gsrv.py', 'gc.sh', 'ui.py', 'waitidle.py', 'gpost.py', 'n1post.py', 'n1fg.py', 'n5pad2.py', 'memscan.py'): put(os.path.join(G, '_work', 'tools', f), 'tools/gametest/' + f)
 # repo-level files (README.md, LICENSE, .gitignore, build_all.bat, tools/vcvars32.bat)
 RF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'repo_files')

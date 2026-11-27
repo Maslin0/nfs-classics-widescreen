@@ -125,6 +125,30 @@ static LRESULT CALLBACK spy_proc(HWND h, UINT m, WPARAM w, LPARAM l) {
         L("%6lu msg %04x w %lx pos %d,%d cur %d,%d", GetTickCount() - g_t0, m, (DWORD)w, (short)LOWORD(l), (short)HIWORD(l), *CUR_X, *CUR_Y);
     return CallWindowProcA(g_oldproc, h, m, w, l);
 }
+// ---- name entry (create player screen) ----
+// The name box (INPUTBOX at 277,162, 157 wide) shows up in the button list as a yellow box. On that screen the
+// 8 driver pictures (createplayer.lay) are added as targets. While the cursor is on the name box:
+// up/down = change the current letter, right = next letter, left = delete, A = done (go to the pictures).
+// Letters are posted to the game window as WM_CHAR.
+static const char g_charset[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -";
+static char g_name[24]; static int g_nlen;
+static void post_char(int c) { HWND h = game_wnd(); if (h) PostMessageA(h, WM_CHAR, c, 1); Sleep(20); }
+static int is_namebox(const BRECT *r) { return fabsf(r->x0 - 277.0f) < 6.0f && fabsf(r->y0 - 162.0f) < 6.0f && r->x1 - r->x0 > 140.0f && r->y1 - r->y0 < 24.0f; }
+static void name_edit(int dx, int dy) {
+    int ns = (int)sizeof g_charset - 1;
+    if (dy) {
+        if (g_nlen == 0) { g_name[g_nlen++] = 'A'; post_char('A'); return; }
+        const char *pos = strchr(g_charset, g_name[g_nlen - 1]); int i = pos ? (int)(pos - g_charset) : 0;
+        i = (i + (dy < 0 ? 1 : ns - 1)) % ns;      // up = next letter, down = previous
+        post_char(8); g_name[g_nlen - 1] = g_charset[i]; post_char(g_charset[i]);
+    } else if (dx > 0) {
+        if (g_nlen < 15) { char c = g_nlen ? g_name[g_nlen - 1] : 'A'; g_name[g_nlen++] = c; post_char(c); }
+    } else if (dx < 0) {
+        if (g_nlen > 0) g_nlen--;
+        post_char(8);
+    }
+}
+
 static DWORD WINAPI pad_thread(LPVOID p) {
     XGS_t xgs = load_xinput(); WSB_t wsb = NULL;
     if (!xgs) { L("no XInput"); return 0; }
@@ -139,6 +163,12 @@ static DWORD WINAPI pad_thread(LPVOID p) {
         if (st.g.lx < -20000) btn |= XB_LEFT; if (st.g.lx > 20000) btn |= XB_RIGHT;   // left stick as d-pad
         if (st.g.ly > 20000) btn |= XB_UP; if (st.g.ly < -20000) btn |= XB_DOWN;
         BRECT b[64]; int menu = 0, frame = 0, n = wsb(b, 64, &menu, &frame);
+        int namebox = -1; for (int i = 0; i < n; i++) if (menu && is_namebox(&b[i])) namebox = i;
+        if (namebox >= 0 && n <= 56)                   // create player screen: the driver pictures are targets too
+            for (int row = 0; row < 2; row++) for (int col = 0; col < 4; col++) {
+                BRECT f = { 199.0f + col * 63, 208.0f + row * 72, 199.0f + col * 63 + 56, 208.0f + row * 72 + 64, 0 }; b[n++] = f;
+            }
+        if (namebox < 0) g_nlen = 0;
         HWND h = game_wnd();
         if (h && !g_oldproc && GetFileAttributesA("padnav.test") != INVALID_FILE_ATTRIBUTES) { g_t0 = GetTickCount(); g_oldproc = (WNDPROC)SetWindowLongA(h, GWL_WNDPROC, (LONG)spy_proc); L("spy on %p", h); }
         { static DWORD lt; if (g_oldproc && GetTickCount() - lt > 2000) { lt = GetTickCount(); L("%6lu state menu %d fg %d cur %d,%d n %d btn %04x frame %d gks %ld gaks %ld", lt - g_t0, menu, GetForegroundWindow() == h, *CUR_X, *CUR_Y, n, btn, frame, n_gks, n_gaks); } }
@@ -166,11 +196,21 @@ static DWORD WINAPI pad_thread(LPVOID p) {
             int dx = (dir & XB_RIGHT) ? 1 : (dir & XB_LEFT) ? -1 : 0, dy = (dir & XB_DOWN) ? 1 : (dir & XB_UP) ? -1 : 0;
             if (dx && dy) dx = 0;                      // diagonal: vertical wins
             float cx = (float)*CUR_X, cy = (float)*CUR_Y;
+            if (namebox >= 0 && cx >= b[namebox].x0 && cx <= b[namebox].x1 && cy >= b[namebox].y0 && cy <= b[namebox].y1) {
+                name_edit(dx, dy); goto after_dir;
+            }
             int on = 0; for (int i = 0; i < n; i++) if (cx >= b[i].x0 && cx <= b[i].x1 && cy >= b[i].y0 && cy <= b[i].y1) on = 1;
             int t = pick(b, n, cx, cy, dx, dy); if (t < 0 && !on) t = nearest(b, n, cx, cy);
             if (g_oldproc) L("dir %d,%d cur %.0f,%.0f on %d n %d -> %d", dx, dy, cx, cy, on, n, t);
             // aim at the left part of the button (labels sit there; combo boxes open their list on the right)
-            if (t >= 0) post_move((int)(b[t].x0 + (b[t].x1 - b[t].x0) * 0.3f), (int)((b[t].y0 + b[t].y1) * 0.5f));
+            if (t >= 0 && t == namebox) post_click((int)(b[t].x1 - 6), (int)((b[t].y0 + b[t].y1) * 0.5f));   // focus the box
+            else if (t >= 0) post_move((int)(b[t].x0 + (b[t].x1 - b[t].x0) * 0.3f), (int)((b[t].y0 + b[t].y1) * 0.5f));
+        }
+    after_dir:
+        if ((down & XB_A) && namebox >= 0 && *CUR_X >= b[namebox].x0 && *CUR_X <= b[namebox].x1 && *CUR_Y >= b[namebox].y0 && *CUR_Y <= b[namebox].y1) {
+            int t = pick(b, n, (float)*CUR_X, (float)*CUR_Y, 0, 1);   // done typing: down to the pictures
+            if (t >= 0) post_move((int)((b[t].x0 + b[t].x1) * 0.5f), (int)((b[t].y0 + b[t].y1) * 0.5f));
+            down &= ~XB_A;
         }
         if (down & XB_A) { if (g_oldproc) L("%6lu pad A at %d,%d n %d", GetTickCount() - g_t0, *CUR_X, *CUR_Y, n); post_click(*CUR_X, *CUR_Y); }
         if (menu && (down & XB_X)) post_click(355, 468);   // RACE
@@ -188,6 +228,7 @@ static DWORD WINAPI cmd_thread(LPVOID p) {
             int a, b;
             if (sscanf(line, "goto %d %d", &a, &b) == 2) post_move(a, b);
             else if (!strncmp(line, "click", 5)) post_click(*CUR_X, *CUR_Y);
+            else if (sscanf(line, "char %x", &a) == 1) { HWND w = game_wnd(); if (w) PostMessageA(w, WM_CHAR, a, 1); }
             else if (sscanf(line, "key %x", &a) == 1) { HWND w = game_wnd(); if (w) { UINT sc = MapVirtualKeyA(a, 0); PostMessageA(w, WM_KEYDOWN, a, 1 | (sc << 16)); Sleep(120); PostMessageA(w, WM_KEYUP, a, 0xC0000001 | (sc << 16)); } }
             else if (!strncmp(line, "esc", 3)) { HWND w = game_wnd(); if (w) { PostMessageA(w, WM_KEYDOWN, VK_ESCAPE, 0x00010001); Sleep(120); PostMessageA(w, WM_KEYUP, VK_ESCAPE, 0xC0010001); } }
             else if (sscanf(line, "wait %d", &a) == 1) Sleep(a);

@@ -41,7 +41,8 @@ DLLs land in `<part>\game\`. The NFS3/NFS4 `legendfix` proxy is generated from t
 3. Copy the contents of `<part>\game\` over the game folder.
 
 `tools/pack/build.py` is what I use to make ready-to-run patch archives from a working install
-(files that differ from the disc + an `install.bat`); those archives contain third-party files and are not
+(files that differ from the disc + `install.bat`/`install.ps1` from `install_template.ps1`, which finds the
+disc image itself, converts BIN/MDF to ISO, mounts and copies it); those archives contain third-party files and are not
 published here.
 
 ## Tools

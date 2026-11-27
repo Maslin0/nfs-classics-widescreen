@@ -27,12 +27,12 @@ HEAD = '''{title} — патч 16:9 + геймпад
 ({take}), всё остальное — в папке patch.
 
 Установка:
-  1. Подключите образ диска. ISO открывается двойным щелчком в Windows 10/11.
-     BIN/CUE и MDF/MDS — через WinCDEmu или Daemon Tools, либо распакуйте образ 7-Zip в папку.
-  2. Распакуйте этот архив в любую папку и запустите install.bat.
-  3. Укажите букву диска с игрой (например E:\\) или папку с распакованным образом,
-     затем папку установки (Enter — C:\\Games\\NFS\\{part}).
-  4. Запуск: {exe} в папке установки. Диск больше не нужен.
+  1. Распакуйте этот архив в папку рядом с образом диска (или прямо в папку с образом).
+  2. Дважды щёлкните install.bat. Образ (.iso, .bin/.cue, .mdf/.mds) найдётся сам — рядом,
+     на уровень выше или среди подключённых дисков; если нет — откроется окно выбора файла.
+     Подключать образ вручную и ставить программы не нужно.
+  3. Нажмите Enter (папка C:\\Games\\NFS\\{part}) или впишите другую папку.
+  4. Запуск — ярлык {part} на рабочем столе ({exe} в папке установки). Диск больше не нужен.
 
 Если install.bat не подходит: скопируйте с диска {take} в пустую папку,
 поверх скопируйте содержимое папки patch и снимите с файлов атрибут «Только чтение».
@@ -86,31 +86,23 @@ for part, (title, exe, readme) in PARTS.items():
             if f.lower().endswith(('.c', '.h', '.def', '.bat', '.py')):
                 full = os.path.join(dp, f); src.append(('_patch\\' + os.path.relpath(full, os.path.join(inst, '_patch')), full))
     dirs_needed = sorted(empty)
-    bat = ['@echo off', 'chcp 65001 >nul', 'setlocal',
-           'rem %s: copies the game files from the original disc and applies the 16:9 + gamepad patch.' % title,
-           'set "SRC=%~1"', 'set "DST=%~2"',
-           'if "%SRC%"=="" set /p "SRC=Path to the ' + part + ' disc (mounted drive letter like E:\\ or an unpacked folder): "',
-           'if "%DST%"=="" set "DST=C:\\Games\\NFS\\' + part + '"',
-           'set /p "ANS=Install to %DST% ? (Enter = yes, or type another folder): "',
-           'if not "%ANS%"=="" set "DST=%ANS%"',
-           'if not exist "%SRC%\\' + take[0] + '" (echo Not the ' + part + ' disc: %SRC%\\' + take[0] + ' not found & pause & exit /b 1)',
-           'mkdir "%DST%" 2>nul']
-    for t in take:
-        if os.path.isdir(os.path.join(disc, t)):
-            bat.append('robocopy "%%SRC%%\\%s" "%%DST%%\\%s" /E /NFL /NDL /NJH /NJS /NP >nul' % (t, t))
-        else:
-            bat.append('copy /Y "%%SRC%%\\%s" "%%DST%%\\" >nul' % t)
-    bat += ['robocopy "%~dp0patch" "%DST%" /E /NFL /NDL /NJH /NJS /NP >nul',
-            'attrib -R "%DST%\\*" /S /D >nul']
-    for d in dirs_needed: bat.append('mkdir "%%DST%%\\%s" 2>nul' % d)
-    # NFS1: the disc's copy-protection marker (with it, a writable install loses engine power)
-    if part == 'NFS1SE': bat.append('del /F /Q "%DST%\\SIMDATA\\CARSPECS\\BY_R&T" 2>nul')
-    bat += ['echo.', 'echo Done. Start: %%DST%%\\%s' % exe, 'echo Read: %%DST%%\\%s' % readme, 'pause']
+    # installer: install.ps1 (from install_template.ps1) + install.bat launcher
+    q = lambda x: "'" + x.replace("'", "''") + "'"
+    extra = ''
+    if part == 'NFS1SE':   # the disc's copy-protection marker (with it, a writable install loses engine power)
+        extra = "    Remove-Item -LiteralPath (Join-Path $Target 'SIMDATA\\CARSPECS\\BY_R&T') -Force -ErrorAction SilentlyContinue\n"
+    tpl = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'install_template.ps1'), encoding='utf-8').read()
+    ps1 = (tpl.replace('@@TITLE@@', title).replace('@@PART@@', part).replace('@@EXE@@', exe).replace('@@README@@', readme)
+              .replace('@@TAKE@@', ', '.join(q(t) for t in take)).replace('@@DIRS@@', ', '.join(q(d) for d in dirs_needed))
+              .replace('@@EXTRA@@', extra))
+    bat = ['@echo off', 'rem ' + title + ': double-click to install (see README.txt).',
+           'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install.ps1" %*']
     zp = os.path.join(OUT, '%s_16x9_gamepad.zip' % part)
     with zipfile.ZipFile(zp, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for rel, full in patch: z.write(full, 'patch\\' + rel)
         for rel, full in src: z.write(full, 'patch\\' + rel)
         z.writestr('install.bat', '\r\n'.join(bat) + '\r\n')
+        z.writestr('install.ps1', ps1.replace('\r\n', '\n').replace('\n', '\r\n').encode('utf-8-sig'))
         head = HEAD.format(title=title, part=part, exe=exe, take=', '.join(take))
         z.writestr('README.txt', (head + open(os.path.join(inst, readme), encoding='utf-8').read()).replace('\r\n', '\n').replace('\n', '\r\n').encode('utf-8-sig'))
     print(part, 'disc:', take, '| patch files:', len(patch), '| empty dirs:', len(dirs_needed), '|', os.path.getsize(zp) // 1024, 'KB')
