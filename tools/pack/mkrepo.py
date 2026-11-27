@@ -26,14 +26,14 @@ def bat_fix(depth):
 P = os.path.join(G, 'NFS1SE', '_patch')
 for f in ('nfs1fix.c', 'nfs1fix.def', 'dplay.c', 'dplay.def', 'make_paths.py'): put(os.path.join(P, f), 'nfs1se/src/' + f)
 put(os.path.join(P, 'build.bat'), 'nfs1se/src/build.bat', bat_fix(2))
-for f in ('nfs1fix.ini', 'dgVoodoo.conf', 'README_nfs1fix.txt'): put(os.path.join(G, 'NFS1SE', f), 'nfs1se/game/' + f)
+for f in ('nfs1fix.ini', 'dgVoodoo.conf', 'README_nfs1fix.txt', 'nfs.cfg'): put(os.path.join(G, 'NFS1SE', f), 'nfs1se/game/' + f)
 put(os.path.join(G, 'NFS1SE', 'GAMEDATA', 'CONFIG', 'JOYSTICK.CFG'), 'nfs1se/game/GAMEDATA/CONFIG/JOYSTICK.CFG')
 
 # ---- NFS2SE: hudfix renderer proxy ----
 P = os.path.join(G, 'NFS2SE', '_patch')
 put(os.path.join(P, 'hudfix.c'), 'nfs2se/src/hudfix.c'); put(os.path.join(P, 'legend.h'), 'nfs2se/src/legend.h')
 put(os.path.join(P, 'build.bat'), 'nfs2se/src/build.bat', bat_fix(2))
-for f in ('nfs2se.ini', 'Xidi.ini', 'README_16x9_gamepad.txt', r'Drivers\hudfix\thrash.ini', r'FEDATA\PC\CONFIG\config.dat'):
+for f in ('nfs2se.ini', 'Xidi.ini', 'README_16x9_gamepad.txt', r'Drivers\hudfix\thrash.ini', r'FEDATA\PC\CONFIG\config.dat', r'FEDATA\PC\CONFIG\HUDCON.DAT', 'config.xml'):
     put(os.path.join(G, 'NFS2SE', f), 'nfs2se/game/' + f.replace('\\', '/'))
 
 # ---- NFS3 / NFS4: legendfix renderer proxy (button legend) + configuration ----
@@ -51,7 +51,7 @@ for f in ('nfs4.ini', 'Xidi.ini', 'README_16x9_gamepad.txt', r'drivers\vulkan\vu
 P = os.path.join(G, 'NFS5', '_patch')
 for f in ('cdsfix.c', 'wsfix.c', 'wsfix.def', 'wsfix_names.h', 'wsfix_stubs.h', 'setpad.py', 'padnav.c'): put(os.path.join(P, f), 'nfs5/src/' + f)
 for f in ('build_cdsfix.bat', 'build_wsfix.bat', 'build_padnav.bat'): put(os.path.join(P, f), 'nfs5/src/' + f, bat_fix(2))
-for f in ('nfs5.ini', 'Xidi.ini', 'README_16x9_gamepad.txt', r'Drivers\wsfix\thrash.ini', r'Drivers\opengl3\thrash.ini'):
+for f in ('nfs5.ini', 'Xidi.ini', 'README_16x9_gamepad.txt', r'Drivers\wsfix\thrash.ini', r'Drivers\opengl3\thrash.ini', r'Drivers\opengl1\thrash.ini', 'config.xml', 'fe.txt'):
     put(os.path.join(G, 'NFS5', f), 'nfs5/game/' + f.replace('\\', '/'))
 
 # ---- tools: test aids, patch packer ----
@@ -59,7 +59,7 @@ for f in ('glshot.c', 'fakepad.c', 'dispy.c', 'watch.c'):
     put(os.path.join(P, f), 'tools/testaids/' + f, lambda s: s.replace('D:/Games/NFS/NFS5/watch.log', 'watch.log'))
 for f in ('build_glshot.bat', 'build_fakepad.bat', 'build_dispy.bat', 'build_watch.bat'):
     put(os.path.join(P, f), 'tools/testaids/' + f, bat_fix(2))
-for f in ('build.py', 'diff.py', 'itest.py', 'mkrepo.py', 'install_template.ps1', 'README_all.txt'): put(os.path.join(G, '_work', 'pack', f), 'tools/pack/' + f)
+for f in ('build.py', 'diff.py', 'itest.py', 'mkrepo.py', 'install_template.ps1', 'README_all.txt', 'mkmanifest.py', 'mkrelease.py', 'rtest.py'): put(os.path.join(G, '_work', 'pack', f), 'tools/pack/' + f)
 for f in ('gsrv.py', 'gc.sh', 'ui.py', 'waitidle.py', 'gpost.py', 'n1post.py', 'n1fg.py', 'n5pad2.py', 'memscan.py'): put(os.path.join(G, '_work', 'tools', f), 'tools/gametest/' + f)
 # repo-level files (README.md, LICENSE, .gitignore, build_all.bat, tools/vcvars32.bat)
 RF = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'repo_files')

@@ -34,16 +34,34 @@ Visual Studio 2017+ or Build Tools with "Desktop development with C++" (x86 tool
 DLLs land in `<part>\game\`. The NFS3/NFS4 `legendfix` proxy is generated from the real driver's export list
 (`gen.py`, Python + pefile): copy `src` into the game folder as `_patch` and run its `build.bat` there.
 
-## Installing
+## Installing (easy way)
+
+1. Download `nfs-classics-widescreen.zip` from [Releases](../../releases/latest) and unpack it next to your
+   disc images (the folder that holds the images, or their sub-folders, e.g. `Games\NFS3\NFS3HP.cue`).
+2. Double-click `install.bat`, choose a part (1–5, several, or A = all).
+
+The installer finds the disc (a mounted drive, or an `.iso` / `.bin`+`.cue` / `.mdf`+`.mds` image — BIN and
+MDF are converted to a temporary ISO and mounted by Windows itself), copies the game data, downloads the
+third-party patches from their official pages, puts in exactly the files that were tested (each one is
+checked by MD5, see `installer/manifest.json`), adds my files and makes a desktop shortcut. Default folder:
+`C:\Games\NFS\<part>`.
+
+Two archives cannot be downloaded by a script (the sites need a browser): **Verok's NFS2 SE patch**
+(PCGamingWiki) and the **NFS4 Vulkan driver** (ModDB). The installer opens their page; download the file
+there and press Enter — it is picked up from your Downloads folder. 7z archives are unpacked with
+an installed 7-Zip, or with `7zr.exe` downloaded from 7-zip.org.
+
+The release zip holds only the installer, my configuration and my built DLLs — no game or third-party files.
+
+## Installing by hand
 
 1. Copy the game data from the original disc (folders listed in the part's README).
 2. Install the third-party patches for that part (table above).
 3. Copy the contents of `<part>\game\` over the game folder.
 
-`tools/pack/build.py` is what I use to make ready-to-run patch archives from a working install
-(files that differ from the disc + `install.bat`/`install.ps1` from `install_template.ps1`, which finds the
-disc image itself, converts BIN/MDF to ISO, mounts and copies it); those archives contain third-party files and are not
-published here.
+`tools/pack/`: `mkmanifest.py` writes the installer manifest from a working install, `mkrelease.py` builds
+the release zip, `build.py` makes all-in-one patch archives for private use (they contain third-party files
+and are not published).
 
 ## Tools
 
@@ -65,8 +83,18 @@ published here.
 В репозитории только мой код и мои настройки. Файлы игр не прилагаются (нужен оригинальный диск),
 сторонние патчи — по ссылкам в таблице выше.
 
-Сборка: Visual Studio / Build Tools с C++, запустить `build_all.bat`. Установка: данные игры с диска →
-сторонние патчи для этой части → содержимое `<часть>\game\` поверх папки игры.
+**Установка:**
+
+1. Скачайте `nfs-classics-widescreen.zip` из [Releases](../../releases/latest) и распакуйте рядом с
+   образами дисков (в папку с образами или в папку, где лежат папки с образами).
+2. Дважды щёлкните `install.bat` и выберите часть (1–5, несколько через запятую или A — все).
+
+Установщик сам найдёт образ (.iso, .bin/.cue, .mdf/.mds), скопирует игру, скачает сторонние патчи с
+официальных страниц, проверит каждый файл и сделает ярлык на рабочем столе. Два архива скрипт скачать
+не может — патч Verok для NFS2 SE (PCGamingWiki) и Vulkan-драйвер для NFS4 (ModDB): установщик откроет
+страницу в браузере, скачайте файл и нажмите Enter — он найдётся в папке «Загрузки».
+
+Сборка из исходников: Visual Studio / Build Tools с C++, запустить `build_all.bat`.
 
 ## License
 
