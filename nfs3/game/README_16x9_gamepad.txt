@@ -10,6 +10,9 @@ Need for Speed III: Hot Pursuit — 16:9 и геймпад
   * Рендер nGlide (nfs3.ini: ThrashDriver=nglide). В drivers\nglide\thrash.ini включено
     NGLIDE_RESOLUTION=1 и NGLIDE_ASPECT=1: экран всегда в разрешении рабочего стола,
     главное меню (640x480) показывается 4:3 по центру с чёрными полями, без растяжения.
+  * Мой рендер legendfix (drivers\legendfix, nfs3.ini: ThrashDriver=legendfix) — прослойка над
+    nGlide: в меню внизу подсказка кнопок геймпада «A Select  B Back», как в консольных версиях.
+    Убрать — пустой файл legendfix.off рядом с nfs3.exe или ThrashDriver=nglide в nfs3.ini.
   * Xidi 5 (dinput.dll + Xidi.32.dll + Xidi.ini) — геймпад XInput виден игре как джойстик,
     курки работают как газ/тормоз.
   * SilentPatch NFS90s (winmm.dll = ASI Loader, SilentPatchNFS90s.asi) — в том числе исправляет

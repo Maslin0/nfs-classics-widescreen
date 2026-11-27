@@ -135,6 +135,67 @@ static void shift_rect(RECT *dst, const RECT *r) { *dst = *r; dst->left += g_ox;
 static BYTE *g_side_src; static int g_side_y0, g_side_y1, g_side_pitch; static DWORD g_view;
 
 static void *g_last_screen, *g_primary;          // last screen surface the game locked (race draws to the visible page)
+
+// ---- console-style button legend in the right black column of menus: "(A) Select" / "(B) Back" ----
+// Drawn once with GDI and reduced to 5 colours; each frame they are mapped to the nearest entries of the
+// surface's current palette (menu palettes change). Off with the file nfs1fix.nolegend.
+#define LG_W 100
+#define LG_H 50
+static BYTE g_lg[LG_W * LG_H];          // 0 = background (keep), 1 white, 2 green, 3 red, 4 light grey
+static int g_lg_ready, g_nolegend;
+static void legend_make(void) {
+    BITMAPINFO bi = { { sizeof(BITMAPINFOHEADER), LG_W, -LG_H, 1, 32, BI_RGB } }; DWORD *bits;
+    HDC dc = CreateCompatibleDC(NULL); HBITMAP bm = CreateDIBSection(dc, &bi, DIB_RGB_COLORS, (void **)&bits, NULL, 0);
+    if (!bm) { DeleteDC(dc); return; }
+    HGDIOBJ old = SelectObject(dc, bm);
+    RECT all = { 0, 0, LG_W, LG_H }; FillRect(dc, &all, (HBRUSH)GetStockObject(BLACK_BRUSH));
+    HFONT fb = CreateFontA(-15, 0, 0, 0, FW_BOLD, 0, 0, 0, ANSI_CHARSET, 0, 0, NONANTIALIASED_QUALITY, 0, "Arial");
+    HFONT ft = CreateFontA(-14, 0, 0, 0, FW_BOLD, 0, 0, 0, ANSI_CHARSET, 0, 0, NONANTIALIASED_QUALITY, 0, "Arial");
+    static const COLORREF col[2] = { RGB(0, 255, 0), RGB(255, 0, 0) };
+    static const char *let[2] = { "A", "B" }, *txt[2] = { "Select", "Back" };
+    SetBkMode(dc, TRANSPARENT);
+    for (int i = 0; i < 2; i++) {
+        int y = 3 + i * 24;
+        HBRUSH br = CreateSolidBrush(col[i]); HGDIOBJ ob = SelectObject(dc, br), op = SelectObject(dc, GetStockObject(NULL_PEN));
+        Ellipse(dc, 2, y, 22, y + 20);
+        SelectObject(dc, ob); SelectObject(dc, op); DeleteObject(br);
+        HGDIOBJ of = SelectObject(dc, fb); SetTextColor(dc, RGB(255, 255, 255));
+        RECT r = { 2, y, 22, y + 20 }; DrawTextA(dc, let[i], 1, &r, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+        SelectObject(dc, ft); SetTextColor(dc, RGB(200, 200, 200));
+        RECT t = { 28, y, LG_W, y + 20 }; DrawTextA(dc, txt[i], -1, &t, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+        SelectObject(dc, of);
+    }
+    GdiFlush();
+    for (int i = 0; i < LG_W * LG_H; i++) {
+        DWORD c = bits[i]; int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
+        g_lg[i] = (r < 40 && g < 40 && b < 40) ? 0 : (r > 230 && g > 230 && b > 230) ? 1 : (g > 200 && r < 80) ? 2 : (r > 200 && g < 80) ? 3 : 4;
+    }
+    DeleteObject(fb); DeleteObject(ft); SelectObject(dc, old); DeleteObject(bm); DeleteDC(dc);
+    g_lg_ready = 1;
+}
+static void legend_put(void *surf, BYTE *p, int pitch, int x0, int y0) {   // surf: the surface that holds the palette (primary)
+    if (!g_lg_ready) legend_make();
+    if (!g_lg_ready) return;
+    PALETTEENTRY pe[256]; void *pal = 0; void **vt = *(void ***)surf;
+    if (((HRESULT (WINAPI *)(void *, void **))vt[20])(surf, &pal) != 0 || !pal) { static int n; if (!n++) dlog("legend: no palette on %p", surf); return; }
+    { static int n; if (!n++) dlog("legend: drawing at %d,%d", x0, y0); }
+    void **pvt = *(void ***)pal;
+    ((HRESULT (WINAPI *)(void *, DWORD, DWORD, DWORD, PALETTEENTRY *))pvt[4])(pal, 0, 0, 256, pe);
+    ((ULONG (WINAPI *)(void *))pvt[2])(pal);
+    static const int want[5][3] = { { 0, 0, 0 }, { 255, 255, 255 }, { 20, 190, 20 }, { 220, 20, 30 }, { 190, 190, 190 } };
+    BYTE map[5];
+    for (int k = 0; k < 5; k++) {
+        int best = 0, bd = 1 << 30;
+        for (int i = 0; i < 256; i++) {
+            int dr = pe[i].peRed - want[k][0], dg = pe[i].peGreen - want[k][1], db = pe[i].peBlue - want[k][2], d = dr * dr + dg * dg + db * db;
+            if (d < bd) { bd = d; best = i; }
+        }
+        map[k] = (BYTE)best;
+    }
+    for (int y = 0; y < LG_H; y++)
+        for (int x = 0; x < LG_W; x++) { BYTE c = g_lg[y * LG_W + x]; if (c) p[(y0 + y) * pitch + x0 + x] = map[c]; }
+}
+
 static void fill_sides_surface(void *surf) {
     DWORD d[0x6c / 4] = { 0x6c };
     if (Real_Lock(surf, NULL, d, 1, 0) != 0) return;
@@ -150,6 +211,9 @@ static void fill_sides_surface(void *surf) {
                 memset(row, 0, g_ox); memset(row + g_ox + 640, 0, rw);
             }
         }
+        // menus (no race frame for 300 ms): button legend at the bottom of the right column
+        if (!g_side_src && !g_nolegend && rw >= LG_W && GetTickCount() - g_lastframe >= 300)
+            legend_put(g_primary ? g_primary : surf, p, pitch, g_ox + 640 + (rw - LG_W) / 2, h - LG_H - 10);
     }
     Real_Unlock(surf, NULL);
 }
@@ -996,6 +1060,7 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID r) {
         g_log = fopen(path, "w");
         if (!check_exe()) { dlog("unknown NFS_WIN.EXE build, patches skipped"); return TRUE; }
         g_debug = GetFileAttributesA("nfs1fix.debug") != INVALID_FILE_ATTRIBUTES;
+        g_nolegend = GetFileAttributesA("nfs1fix.nolegend") != INVALID_FILE_ATTRIBUTES;
         apply_patches();
         CreateThread(NULL, 0, exit_watch, NULL, 0, NULL);
         if (g_debug) {

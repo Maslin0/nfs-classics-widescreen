@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "legend.h"
 
 static FILE *g_log;
 static void dlog(const char *fmt, ...) {
@@ -45,7 +46,7 @@ static void dumpv(const char *what, const void *v) {
 // right edge depending on which third of the screen it sits in (HUD stays at the edges, unstretched); in menus
 // (frames without 3D) everything anchors to the centre (4:3 image, black sides).
 typedef struct { float x, y, z, rhw; DWORD color, spec; float u, v; } TV;
-static int g_W, g_H, g_off;
+static int g_W, g_H, g_off, g_noleg;
 static int g_frame3d, g_prev3d;          // 3D primitives drawn in this / the previous frame
 static float g_k = 1.0f;
 static int g_clip_mirror; static float g_clip_anchor;
@@ -170,9 +171,22 @@ __declspec(dllexport) int __stdcall THRASH_setvideomode(int a, int b, int c) {
     return r;
 }
 FWD1(THRASH_sync, 19)
-FWD5(THRASH_talloc, 20)
-FWD0(THRASH_treset, 21)
-FWD3(THRASH_tupdate, 22)
+__declspec(dllexport) int __stdcall THRASH_talloc(int a, int b, int c, int d, int e) {
+    static FARPROC p; if (!p) { load_real(); p = getp("_THRASH_talloc@20"); }
+    g_cnt[20]++;
+    int r = ((int (__stdcall *)(int, int, int, int, int))p)(a, b, c, d, e);
+    return r;
+}
+__declspec(dllexport) int __stdcall THRASH_treset(void) {
+    static FARPROC p; if (!p) { load_real(); p = getp("_THRASH_treset@0"); }
+    g_cnt[21]++; legend_reset();
+    return ((int (__stdcall *)(void))p)();
+}
+__declspec(dllexport) int __stdcall THRASH_tupdate(int a, int b, int c) {
+    static FARPROC p; if (!p) { load_real(); p = getp("_THRASH_tupdate@12"); }
+    g_cnt[22]++;
+    return ((int (__stdcall *)(int, int, int))p)(a, b, c);
+}
 FWD1(THRASH_unlockwindow, 23)
 FWD1(THRASH_window, 24)
 FWD5(THRASH_writerect, 25)
@@ -261,9 +275,16 @@ __declspec(dllexport) int __stdcall THRASH_pageflip(void) {
     static FARPROC p; if (!p) { load_real(); p = getp("_THRASH_pageflip@0"); }
     g_cnt[12]++;
     g_frame++;
+    // menu frames (no 3D): button legend in the right black bar
+    if (!g_off && g_W > 0 && g_k < 0.999f && g_frame3d <= 20 && !g_noleg) {
+        static FARPROC ta, tu, st, dq;
+        if (!ta) { ta = getp("_THRASH_talloc@20"); tu = getp("_THRASH_tupdate@12"); st = getp("_THRASH_settexture@4"); dq = getp("_THRASH_drawquad@16"); }
+        legend_draw(g_W, g_H, (g_W - g_H * 4 / 3) / 2, (LEG_talloc)ta, (LEG_tupdate)tu, (LEG_settex)st, (LEG_quad)dq);
+    }
     g_prev3d = g_frame3d > 20; g_frame3d = 0; g_overlay = 0;
     if (g_frame % 30 == 1) {
         g_off = GetFileAttributesA("hudfix.off") != INVALID_FILE_ATTRIBUTES;
+        g_noleg = GetFileAttributesA("hudfix.nolegend") != INVALID_FILE_ATTRIBUTES;
         if (!g_W) {   // video mode not seen: use the game window's client size
             HWND h = find_game_window(); RECT r;
             if (h && GetClientRect(h, &r) && r.right >= 320) { g_W = r.right; g_H = r.bottom; update_k(); dlog("screen from window %dx%d k=%.3f", g_W, g_H, g_k); }

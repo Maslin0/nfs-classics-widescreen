@@ -19,10 +19,10 @@ original discs), and the third-party patches are linked, not copied.
 
 | Part | My code | Third-party parts used |
 |---|---|---|
-| NFS1 SE | `nfs1se/src/nfs1fix.c` → `IFORCE.DLL` (the game's force-feedback DLL, replaced): Windows 10 start-up fixes, no-CD, copy-protection fix (stuck in 1st gear), Hor+ widescreen with the HUD and cockpit split to the edges, XInput gamepad, sound (`nfs.cfg`) and the music-streaming crash, clean exit. `dplay.c` → `DPLAY.dll` stub. | [dgVoodoo2](http://dege.freeweb.hu/dgVoodoo2/dgVoodoo2.html) (`DDraw.dll`, tested with file version 4.7.1.3000) |
-| NFS2 SE | `nfs2se/src/hudfix.c` → `Drivers\hudfix\hudfix.dll`: Thrash renderer proxy that un-stretches the 2D (HUD to the edges, continuous top bar, 4:3 menus, centred pause menu with full-width stripes) | [Verok's NFS2SE patch 1.05](https://verokster.blogspot.com/2019/11/need-for-speed-ii-second-edition-patch.html) ([mirror](https://community.pcgamingwiki.com/files/file/2448-need-for-speed-ii-second-edition-patch-by-verok-verokster-105/)), [SilentPatch NFS90s](https://github.com/CookiePLMonster/SilentPatchNFS90s), [Xidi 5](https://github.com/samuelgr/Xidi) |
-| NFS3 | configuration only | [NFS3 Modern Patch 1.6.1 (VEG)](https://veg.by/en/projects/nfs3/), [nGlide](https://www.zeus-software.com/downloads/nglide/) (bundled with it), SilentPatch NFS90s, Xidi 5 |
-| NFS4 | configuration only | [NFS4 Modern Patch 0.1.0 (VEG)](https://veg.by/en/projects/nfs4/), [NFS4 Vulkan Thrash driver (UltraJericho, ModDB)](https://www.moddb.com/games/need-for-speed-high-stakes/downloads/nfs4-vulkan), SilentPatch NFS90s, Xidi 5 |
+| NFS1 SE | `nfs1se/src/nfs1fix.c` → `IFORCE.DLL` (the game's force-feedback DLL, replaced): Windows 10 start-up fixes, no-CD, copy-protection fix (stuck in 1st gear), Hor+ widescreen with the HUD and cockpit split to the edges, XInput gamepad with a button legend in the menus, sound (`nfs.cfg`) and the music-streaming crash, clean exit. `dplay.c` → `DPLAY.dll` stub. | [dgVoodoo2](http://dege.freeweb.hu/dgVoodoo2/dgVoodoo2.html) (`DDraw.dll`, tested with file version 4.7.1.3000) |
+| NFS2 SE | `nfs2se/src/hudfix.c` → `Drivers\hudfix\hudfix.dll`: Thrash renderer proxy that un-stretches the 2D (HUD to the edges, continuous top bar, 4:3 menus, centred pause menu with full-width stripes) and shows the button legend (`legend.h`) in the menus' black bar | [Verok's NFS2SE patch 1.05](https://verokster.blogspot.com/2019/11/need-for-speed-ii-second-edition-patch.html) ([mirror](https://community.pcgamingwiki.com/files/file/2448-need-for-speed-ii-second-edition-patch-by-verok-verokster-105/)), [SilentPatch NFS90s](https://github.com/CookiePLMonster/SilentPatchNFS90s), [Xidi 5](https://github.com/samuelgr/Xidi) |
+| NFS3 | `nfs3/src/legendfix.c` → `drivers\legendfix\legendfix.dll`: Thrash proxy over nGlide that draws a console-style "(A) Select (B) Back" legend in the menus (texture made with GDI, uploaded and drawn through the game's own Thrash calls) | [NFS3 Modern Patch 1.6.1 (VEG)](https://veg.by/en/projects/nfs3/), [nGlide](https://www.zeus-software.com/downloads/nglide/) (bundled with it), SilentPatch NFS90s, Xidi 5 |
+| NFS4 | `nfs4/src/legendfix.c` → `drivers\legendfix\legendfix.dll`: the same legend proxy over the Vulkan driver | [NFS4 Modern Patch 0.1.0 (VEG)](https://veg.by/en/projects/nfs4/), [NFS4 Vulkan Thrash driver (UltraJericho, ModDB)](https://www.moddb.com/games/need-for-speed-high-stakes/downloads/nfs4-vulkan), SilentPatch NFS90s, Xidi 5 |
 | NFS5 | `nfs5/src/cdsfix.c` → `cdsfix.asi`: 16-bit "Bad display mode" fix, display-mode list that always contains the desktop mode, profile resolution fix, force-feedback crash fix (game bug at race start with a bound joystick). `nfs5/src/wsfix.c` → `Drivers\wsfix\wsfix.dll`: Thrash proxy that pillarboxes the 640x480 menus. `nfs5/src/padnav.c` → `padnav.asi`: console-style pad control of the menus (d-pad jumps between the buttons that wsfix finds in the drawn frame, A presses, B back, X/Start RACE, Y options, Start pauses the race) and A/B/X/Y badges on the bottom bar. `setpad.py`: resets a profile's pad bindings. | Verok's NFS5 patch 1.06 ([gamepressure](https://www.gamepressure.com/download/need-for-speed-porsche-unleashed-veroks-patch-v106-mod/za14cb0)), SilentPatch NFS90s, Xidi 5 |
 
 Each part's `game/` folder holds my configuration files (and, after building, my DLLs) laid out like the
@@ -31,7 +31,8 @@ game folder; `game/README_*.txt` describes the setup in detail (in Russian).
 ## Building
 
 Visual Studio 2017+ or Build Tools with "Desktop development with C++" (x86 tools). Run `build_all.bat`; the
-DLLs land in `<part>\game\`.
+DLLs land in `<part>\game\`. The NFS3/NFS4 `legendfix` proxy is generated from the real driver's export list
+(`gen.py`, Python + pefile): copy `src` into the game folder as `_patch` and run its `build.bat` there.
 
 ## Installing
 

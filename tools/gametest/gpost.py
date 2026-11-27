@@ -33,6 +33,9 @@ for s in sys.argv[5:]:
             Image.open(os.path.join(G, bmp)).save(os.path.join(D, s[2:] + '.png')); os.remove(os.path.join(G, bmp))
         except Exception as e: print('noshot', s, e)
         continue
+    if s.startswith('click:'):
+        _, x, y = s.split(':'); lp = int(x) | (int(y) << 16)
+        u.PostMessageW(h, 0x200, 0, lp); time.sleep(0.2); u.PostMessageW(h, 0x201, 1, lp); time.sleep(0.15); u.PostMessageW(h, 0x202, 0, lp); time.sleep(1); continue
     if s.startswith('dump'):
         open(os.path.join(G, 'hudfix.dump'), 'w').close(); time.sleep(1); continue
     if s.startswith('hold:'):

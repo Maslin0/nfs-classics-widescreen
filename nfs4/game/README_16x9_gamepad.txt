@@ -12,6 +12,9 @@ Need for Speed: High Stakes (NFS4) — 16:9 и геймпад
     по центру, FPS без ограничения 64 без изменения физики.
     Настройки — drivers\vulkan\vulkan.ini (WindowMode = 3 — полноэкранное окно;
     4 — эксклюзивный полный экран; FrontEndStretch=0 — меню без растяжения).
+  * Мой рендер legendfix (drivers\legendfix, nfs4.ini: ThrashDriver=legendfix) — прослойка над
+    Vulkan-драйвером: в меню внизу подсказка кнопок геймпада «A Select  B Back», как в консольных
+    версиях. Убрать — пустой файл legendfix.off рядом с nfs4.exe или ThrashDriver=vulkan в nfs4.ini.
   * В игре: Options > Graphics — Screen Size 1920x1080x32 (если монитор другой — выберите его
     разрешение), Wide Screen = Off
     (это старый режим "с полосами", широкий экран теперь делает драйвер).
@@ -35,6 +38,6 @@ Need for Speed: High Stakes (NFS4) — 16:9 и геймпад
   Важно: игра запоминает раскладку джойстика, только если геймпад подключён при запуске.
 
 Если что-то не так:
-  * нет Vulkan / чёрный экран — в nfs4.ini ThrashDriver=dx7 (без широкого экрана);
+  * нет Vulkan / чёрный экран — в nfs4.ini ThrashDriver=dx7 (без широкого экрана и подсказок);
   * дополнительные машины (official add-ons cars) — самораспаковывающиеся архивы,
     не устанавливались.

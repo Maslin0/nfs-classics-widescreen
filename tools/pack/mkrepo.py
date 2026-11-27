@@ -31,12 +31,17 @@ put(os.path.join(G, 'NFS1SE', 'GAMEDATA', 'CONFIG', 'JOYSTICK.CFG'), 'nfs1se/gam
 
 # ---- NFS2SE: hudfix renderer proxy ----
 P = os.path.join(G, 'NFS2SE', '_patch')
-put(os.path.join(P, 'hudfix.c'), 'nfs2se/src/hudfix.c')
+put(os.path.join(P, 'hudfix.c'), 'nfs2se/src/hudfix.c'); put(os.path.join(P, 'legend.h'), 'nfs2se/src/legend.h')
 put(os.path.join(P, 'build.bat'), 'nfs2se/src/build.bat', bat_fix(2))
 for f in ('nfs2se.ini', 'Xidi.ini', 'README_16x9_gamepad.txt', r'Drivers\hudfix\thrash.ini', r'FEDATA\PC\CONFIG\config.dat'):
     put(os.path.join(G, 'NFS2SE', f), 'nfs2se/game/' + f.replace('\\', '/'))
 
-# ---- NFS3 / NFS4: configuration only ----
+# ---- NFS3 / NFS4: legendfix renderer proxy (button legend) + configuration ----
+for g in ('NFS3', 'NFS4'):
+    P2 = os.path.join(G, g, '_patch')
+    for f in ('legendfix.c', 'legend.h', 'gen.py'): put(os.path.join(P2, f), g.lower() + '/src/' + f)
+    put(os.path.join(P2, 'build.bat'), g.lower() + '/src/build.bat', bat_fix(2))
+    put(os.path.join(G, g, 'drivers', 'legendfix', 'thrash.ini'), g.lower() + '/game/drivers/legendfix/thrash.ini')
 for f in ('nfs3.ini', 'Xidi.ini', 'README_16x9_gamepad.txt', r'drivers\nglide\thrash.ini', r'FEDATA\CONFIG\config.dat'):
     put(os.path.join(G, 'NFS3', f), 'nfs3/game/' + f.replace('\\', '/'))
 for f in ('nfs4.ini', 'Xidi.ini', 'README_16x9_gamepad.txt', r'drivers\vulkan\vulkan.ini', r'SAVEDATA\config.dat'):
